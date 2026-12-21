@@ -10,3 +10,7 @@ ProgrammingLanguages/bsl/*
 !ProgrammingLanguages/bsl/seed.txt
 /logs
 /dist
+
+# local rules for Claude Code: not published
+/CLAUDE.md
+/.demands/
