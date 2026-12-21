@@ -2,6 +2,18 @@
 
 Versions and changes, newest first. Every change to the project is recorded here.
 
+## 0.16.3 - 2026-12-21
+
+### Changed
+- Dependencies (Dependabot PR #9): windows 0.62.2 -> 0.101.0, windows-registry 0.100.0 -> 0.101.0, tray-icon
+  0.26.1 -> 0.28.0, tracing 0.1.45, tracing-subscriber 0.3.24, sha2 0.11.3. tray-icon 0.28 takes the handler of
+  the tray menu as an `Arc`; nothing else in the code changed. Cargo.lock has fewer crates (204 instead of 215).
+
+### Added
+- The CI workflow: a pull request (Dependabot's too) is built, checked by clippy (`-D warnings`) and tested on
+  Windows. The Security workflow does not compile the code, so a pull request that did not build had only green
+  checks (PR #9 did not build as it was).
+
 ## 0.16.2 - 2026-12-21
 
 ### Fixed

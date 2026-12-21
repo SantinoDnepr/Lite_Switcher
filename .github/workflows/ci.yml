@@ -1,0 +1,43 @@
+# Build, clippy and tests of a pull request (Dependabot's too), on a Windows runner.
+#
+# A push to main and a tag are built and tested by the Release workflow; the Security workflow
+# (CodeQL, cargo audit) does not compile the code, so without this one a pull request that does
+# not build shows only green checks.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --workspace --all-targets
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Tests
+        shell: pwsh
+        run: |
+          cargo test --workspace 2>&1 | Tee-Object -FilePath test.log
+          if ($LASTEXITCODE -ne 0) {
+            # the failed tests as annotations, readable on the run page without the log
+            Select-String -Path test.log -Pattern 'panicked at' -Context 0,3 |
+              ForEach-Object { "::error title=cargo test::$($_.Line) $($_.Context.PostContext -join ' | ')" }
+            exit 1
+          }

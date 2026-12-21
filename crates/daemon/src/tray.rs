@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::Arc;
 
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
@@ -74,12 +75,12 @@ impl Tray {
             .with_icon(make_icon())
             .build()?;
 
-        // The handler must be Send + Sync, so it only touches ids and posts messages to the main thread.
+        // The handler (an `Arc` since tray-icon 0.28) must be Send + Sync, so it only touches ids and posts messages to the main thread.
         let mode_ids: Vec<(MenuId, Mode)> =
             mode_items.iter().zip(MENU_MODES).map(|(item, m)| (item.id().clone(), m)).collect();
         let (settings_id, help_id, about_id, exit_id) =
             (settings.id().clone(), help.id().clone(), about.id().clone(), exit.id().clone());
-        MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+        MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
             if let Some((_, mode)) = mode_ids.iter().find(|(id, _)| *id == event.id) {
                 post_action(Action::set_mode(*mode));
             } else if event.id == settings_id {
@@ -100,7 +101,7 @@ impl Tray {
             } else if event.id == exit_id {
                 post_quit();
             }
-        }));
+        })));
         Ok(Tray { icon, mode_menu, mode_items, settings, help, about, exit })
     }
 

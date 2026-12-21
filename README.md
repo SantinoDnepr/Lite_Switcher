@@ -99,7 +99,8 @@ you have built (the local lexicon is never included).
 
 On GitHub the same zip is built by the **Release** workflow: push a tag `v<version>` that matches `Cargo.toml`
 (`git tag v0.14.1 && git push origin v0.14.1`) and the release with the zip appears on the Releases page.
-The **Security** workflow (CodeQL and `cargo audit`) reports to the Security tab.
+The **Security** workflow (CodeQL and `cargo audit`) reports to the Security tab. The **CI** workflow builds every pull request
+(Dependabot's too), runs clippy with `-D warnings` and the tests.
 
 ## Sounds
 
