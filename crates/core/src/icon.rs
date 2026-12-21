@@ -1,4 +1,5 @@
-//! The icon of the program: PNG files of the `icons` folder, built into the executables.
+//! The icon of the tray: a PNG file of the `icons` folder, built into the daemon. The windows of the
+//! settings take the icon from the resources of their executable (`icons/lite-switcher.ico`).
 
 /// An image as RGBA bytes, row by row.
 pub struct Rgba {
@@ -8,7 +9,6 @@ pub struct Rgba {
 }
 
 const TRAY_PNG: &[u8] = include_bytes!("../../../icons/icon-32.png");
-const WINDOW_PNG: &[u8] = include_bytes!("../../../icons/icon-256.png");
 
 fn decode(bytes: &[u8]) -> Rgba {
     // png 0.18 reads from `BufRead + Seek`: a `Cursor` over the built-in bytes
@@ -32,23 +32,17 @@ pub fn tray() -> Rgba {
     decode(TRAY_PNG)
 }
 
-/// The icon of the windows and of the About box (256 x 256).
-pub fn window() -> Rgba {
-    decode(WINDOW_PNG)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn built_in_icons_decode_with_transparent_corners() {
-        for (icon, side) in [(tray(), 32), (window(), 256)] {
-            assert_eq!((icon.width, icon.height), (side, side));
-            assert_eq!(icon.data.len(), (side * side * 4) as usize);
-            assert_eq!(icon.data[3], 0, "the corner is transparent");
-            let centre = ((side / 2 * side + side / 2) * 4 + 3) as usize;
-            assert_eq!(icon.data[centre], 255, "the middle is opaque");
-        }
+    fn the_tray_icon_decodes_with_transparent_corners() {
+        let (icon, side) = (tray(), 32);
+        assert_eq!((icon.width, icon.height), (side, side));
+        assert_eq!(icon.data.len(), (side * side * 4) as usize);
+        assert_eq!(icon.data[3], 0, "the corner is transparent");
+        let centre = ((side / 2 * side + side / 2) * 4 + 3) as usize;
+        assert_eq!(icon.data[centre], 255, "the middle is opaque");
     }
 }

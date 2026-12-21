@@ -6,6 +6,20 @@ The language packs in LiteraryLanguages/ contain frequency data derived from:
   content licensed under CC BY-SA 4.0, built from OpenSubtitles (https://www.opensubtitles.org,
   OPUS). Used for the English, Russian and Ukrainian packs (the 2018 lists).
 
+The Ukrainian pack (LiteraryLanguages/uk) also uses:
+
+- wordfreq by Robyn Speer (https://github.com/rspeer/wordfreq), data licensed under CC BY-SA 4.0
+  (see its README for the credits of its sources).
+- Word counts of the Ukrainian Wikipedia (https://uk.wikipedia.org, text CC BY-SA 4.0), counted by
+  wikipedia-word-frequency by Ilya Semenov (https://github.com/IlyaSemenov/wikipedia-word-frequency, MIT).
+- English Wiktionary (https://en.wiktionary.org, CC BY-SA 4.0), the Ukrainian entries and their word
+  forms as extracted by kaikki.org / wiktextract.
+- Sentences of Mozilla Common Voice (https://github.com/common-voice/common-voice), CC0.
+- Sentences of Tatoeba (https://tatoeba.org), CC BY 2.0 FR.
+
+The lists are merged by tools/dict/uk_merge.py (changes: words lower-cased, stress marks removed,
+apostrophes unified, frequencies averaged).
+
 The derived files (words.fst, ngram3.bin) are provided under the same licence, see LICENSE-DATA.
 The program code is licensed under the MIT licence, see LICENSE.
 

@@ -37,6 +37,14 @@ impl Default for Hotkey {
 }
 
 /// Returns the config name of a virtual key, if the key can be used in a hotkey.
+/// Break: Windows reports Ctrl+Pause as this key, not as Pause.
+pub const VK_CANCEL: u32 = 0x03;
+
+/// The key of a hotkey for a key that was pressed: Ctrl+Pause is Pause with Ctrl, not the Break key.
+pub fn hotkey_vk(vk: u32) -> u32 {
+    if vk == VK_CANCEL { VK_PAUSE } else { vk }
+}
+
 pub fn vk_name(vk: u32) -> Option<String> {
     if let Some((name, _)) = NAMED_KEYS.iter().find(|(_, v)| *v == vk) {
         return Some((*name).to_string());
@@ -130,6 +138,8 @@ mod tests {
 
     #[test]
     fn roundtrip_names() {
+        assert_eq!(hotkey_vk(VK_CANCEL), VK_PAUSE, "Ctrl+Pause comes as Break");
+        assert_eq!(hotkey_vk(0x41), 0x41);
         for vk in [VK_PAUSE, 0x41, 0x35, 0x70, 0x2D, 0x91] {
             let name = vk_name(vk).unwrap();
             assert_eq!(name.parse::<Hotkey>().unwrap().vk, vk, "{name}");

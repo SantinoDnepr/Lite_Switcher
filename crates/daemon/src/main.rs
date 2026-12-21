@@ -9,8 +9,7 @@ mod inject;
 mod selection;
 mod tray;
 
-use std::fs::{self, File, OpenOptions};
-use std::sync::Mutex;
+use std::fs;
 use std::time::SystemTime;
 
 use windows::core::w;
@@ -30,28 +29,6 @@ fn refresh_tray(tray: &tray::Tray, tr: &Translator) {
 }
 
 const CONFIG_POLL_MS: u32 = 1000;
-
-fn init_logging(config: &Config) {
-    if !config.troubleshooting.log_enabled {
-        return;
-    }
-    let level = match config.troubleshooting.log_level.as_str() {
-        "error" => tracing::Level::ERROR,
-        "warn" => tracing::Level::WARN,
-        "debug" => tracing::Level::DEBUG,
-        _ => tracing::Level::INFO,
-    };
-    let dir = Config::dir();
-    let _ = fs::create_dir_all(&dir);
-    let file: Option<File> = OpenOptions::new().create(true).append(true).open(dir.join("lite-switcher.log")).ok();
-    if let Some(file) = file {
-        let _ = tracing_subscriber::fmt()
-            .with_writer(Mutex::new(file))
-            .with_ansi(false)
-            .with_max_level(level)
-            .try_init();
-    }
-}
 
 fn sync_autostart(config: &Config) {
     if let Ok(exe) = std::env::current_exe() {
@@ -81,8 +58,8 @@ fn main() {
     };
 
     let config = Config::load_or_create().unwrap_or_else(|_| Config::default());
-    init_logging(&config);
-    tracing::info!("lite-switcher started");
+    lite_switcher_core::log::init(&config, "lite-switcher.log");
+    tracing::info!("lite-switcher {} started", env!("CARGO_PKG_VERSION"));
     sync_autostart(&config);
     hook::set_config(config.clone());
     engine::reload(&config);

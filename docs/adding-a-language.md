@@ -27,6 +27,8 @@ dictgen literary --code de --name German --freq de_50k.txt --out LiteraryLanguag
 ```
 
 - `--match` is the beginning of the locale name of the keyboard layout (`de` matches `de-DE`, `de-AT`).
+- `--apostrophe`: the words of the language may have an apostrophe between letters (Ukrainian `зв'язати`);
+  `’` and `ʼ` are read as `'`. Without it such words are not words at all and get switched.
 - `--min-count` throws out rare words: the dictionary must hold words that people really type.
   Pick the value with `dictgen eval` (false switches on frequent words have to stay near 0%).
 - `--forbidden` (letter pairs that never occur in the language), `--unique` (letters that exist only in

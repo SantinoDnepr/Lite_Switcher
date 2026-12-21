@@ -64,6 +64,9 @@ pub struct LiteraryParams {
     /// A winner whose average trigram cost (cost units per trigram) is higher does not look like a
     /// word at all and is never used.
     pub max_average_cost: u32,
+    /// Words may have an apostrophe between letters (Ukrainian `зв'язати`, English `don't`); the
+    /// typographic apostrophes `’` and `ʼ` are read as `'`.
+    pub apostrophe: bool,
 }
 
 impl Default for LiteraryParams {
@@ -77,6 +80,7 @@ impl Default for LiteraryParams {
             dict_margin: 2,
             fold_yo: false,
             max_average_cost: 48,
+            apostrophe: false,
         }
     }
 }
@@ -235,6 +239,9 @@ impl Manifest {
         if let Some(v) = get("literary", "max_average_cost").and_then(|v| v.parse().ok()) {
             literary.max_average_cost = v;
         }
+        if let Some(v) = get("literary", "apostrophe").and_then(parse_bool) {
+            literary.apostrophe = v;
+        }
 
         let mut programming = ProgrammingParams::default();
         if let Some(v) = get("programming", "case_sensitive").and_then(parse_bool) {
@@ -335,6 +342,7 @@ latin_segments = Null, XML
         assert_eq!(m.literary.forbidden_bigrams, ["ъы", "ьь"]);
         assert_eq!((m.literary.min_word_len, m.literary.switch_margin, m.literary.dict_margin), (4, 12, 3));
         assert!(m.literary.fold_yo);
+        assert!(!m.literary.apostrophe, "no apostrophe unless the pack says so");
         assert_eq!(m.sources, ["FrequencyWords-2018:ru"]);
     }
 

@@ -99,6 +99,27 @@ fn fold(word: String, fold_yo: bool) -> String {
     if fold_yo { word.replace('ё', "е") } else { word }
 }
 
+/// The apostrophes that are read as `'` inside a word.
+pub const APOSTROPHES: [char; 3] = ['\'', '\u{2019}', '\u{02BC}'];
+
+/// Writes every apostrophe of the word as `'`.
+pub fn normalize_apostrophes(word: &str) -> String {
+    word.chars().map(|c| if APOSTROPHES.contains(&c) { '\'' } else { c }).collect()
+}
+
+/// Is the word made of letters, with apostrophes (when allowed) only between two letters?
+fn letters_only(word: &str, apostrophe: bool) -> bool {
+    let chars: Vec<char> = word.chars().collect();
+    chars.iter().enumerate().all(|(i, c)| {
+        c.is_alphabetic()
+            || (apostrophe
+                && APOSTROPHES.contains(c)
+                && i > 0
+                && chars[i - 1].is_alphabetic()
+                && chars.get(i + 1).is_some_and(|n| n.is_alphabetic()))
+    })
+}
+
 impl LiteraryDetector {
     /// `table_ids` are the ids of the layouts of the render table, in its order.
     pub fn new(loaded: &Loaded, table_ids: &[String]) -> LiteraryDetector {
@@ -133,14 +154,19 @@ impl LiteraryDetector {
         }
         let typed = table.render_word(word_keys, layout)?;
         let params = &pack.manifest.literary;
-        let lower = fold(typed.to_lowercase(), params.fold_yo);
+        let mut lower = fold(typed.to_lowercase(), params.fold_yo);
+        if params.apostrophe {
+            lower = normalize_apostrophes(&lower);
+        }
         let letters: Vec<char> = typed.chars().filter(|c| c.is_alphabetic()).collect();
         let all_caps = letters.len() >= 2 && letters.iter().all(|c| c.is_uppercase());
         let word_len = word_keys.len();
-        let is_word = letters.len() == typed.chars().count()
+        let is_word = letters_only(&typed, params.apostrophe)
             && !params.forbidden_bigrams.iter().any(|b| lower.contains(b.as_str()));
+        // the trigrams know only letters: a word with an apostrophe is scored without it
         let cost = if is_word {
-            pack.ngram.as_ref().and_then(|ng| ng.cost(&lower)).map(|c| (c * (n as u32 + 1)).div_ceil(word_len as u32 + 1))
+            let scored = lower.replace('\'', "");
+            pack.ngram.as_ref().and_then(|ng| ng.cost(&scored)).map(|c| (c * (n as u32 + 1)).div_ceil(word_len as u32 + 1))
         } else {
             None
         };
@@ -315,7 +341,11 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn pack(code: &str, words: &[&str], exceptions: &[&str]) -> Arc<LoadedPack> {
-        let text = LITERARY
+        pack_with(code, words, exceptions, false)
+    }
+
+    fn pack_with(code: &str, words: &[&str], exceptions: &[&str], apostrophe: bool) -> Arc<LoadedPack> {
+        let mut text = LITERARY
             .replace("code = ru", &format!("code = {code}"))
             .replace("match = ru", &format!("match = {code}"))
             .replace("min_word_len = 4", "min_word_len = 3")
@@ -323,6 +353,9 @@ pub(crate) mod tests {
             .replace("dict_margin = 3", "dict_margin = 20")
             .replace("fold_yo = true", "fold_yo = false")
             .replace("forbidden_bigrams = ъы, ьь", "forbidden_bigrams = ъы");
+        if apostrophe {
+            text.push_str("apostrophe = true\n");
+        }
         let manifest = Manifest::parse(&text, Some(code)).unwrap();
         let ngram = train_ngram(&alphabet(words), words.iter().map(|w| (*w, training_weight(100))));
         let bytes = Words::build(words.iter().map(|w| (w.to_string(), frequency_class(100)))).unwrap();
@@ -359,6 +392,49 @@ pub(crate) mod tests {
         let loaded = Loaded { literary: vec![pack("en", EN_WORDS, &[]), pack("ru", &ru, &[]), pack("uk", &uk, &[])], programming: None };
         let table = table(&["en", "ru", "uk"]);
         (LiteraryDetector::new(&loaded, table.layout_ids()), table)
+    }
+
+    /// Ukrainian with words that have an apostrophe (`apostrophe = true` in its pack).
+    fn apostrophe_detector() -> (LiteraryDetector, RenderTable) {
+        let uk_words: Vec<&str> = UK_WORDS.iter().copied().chain(["зв'язати", "п'ять", "м'ясо", "сім'я", "зв'язок"]).collect();
+        let loaded = Loaded {
+            literary: vec![pack("en", EN_WORDS, &[]), pack("ru", RU_WORDS, &[]), pack_with("uk", &uk_words, &[], true)],
+            programming: None,
+        };
+        let table = table(&["en", "ru", "uk"]);
+        (LiteraryDetector::new(&loaded, table.layout_ids()), table)
+    }
+
+    #[test]
+    fn a_ukrainian_word_with_an_apostrophe_is_kept() {
+        let (d, t) = apostrophe_detector();
+        // the apostrophe key of the Ukrainian layout is `ё` in Russian: "зв'язати" must not become "звёязати"
+        assert_eq!(decide(&d, &t, "зв'язати", "uk", UK), Verdict::Keep(KeepReason::Dictionary));
+        assert_eq!(decide(&d, &t, "п'ять", "uk", UK), Verdict::Keep(KeepReason::Dictionary));
+        assert_eq!(decide(&d, &t, "Сім'я", "uk", UK), Verdict::Keep(KeepReason::Dictionary));
+        // a word that is not in the dictionary is scored by its letters and is not taken for Russian
+        assert!(matches!(decide(&d, &t, "зв'язку", "uk", UK), Verdict::Keep(_)));
+    }
+
+    #[test]
+    fn a_ukrainian_word_with_an_apostrophe_is_restored_from_another_layout() {
+        let (d, t) = apostrophe_detector();
+        match decide(&d, &t, "зв'язати", "uk", EN) {
+            Verdict::Replace(r) => assert_eq!((r.layout, r.text.as_str()), (UK, "зв'язати")),
+            other => panic!("{other:?}"),
+        }
+        match decide(&d, &t, "м'ясо", "uk", RU) {
+            Verdict::Replace(r) => assert_eq!((r.layout, r.text.as_str()), (UK, "м'ясо")),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn apostrophes_are_normalized_and_only_allowed_between_letters() {
+        assert_eq!(normalize_apostrophes("зв\u{2019}язок сім\u{02BC}я"), "зв'язок сім'я");
+        assert!(letters_only("зв'язок", true));
+        assert!(!letters_only("зв'язок", false));
+        assert!(!letters_only("'зв", true) && !letters_only("зв'", true) && !letters_only("з''в", true));
     }
 
     #[test]

@@ -126,8 +126,8 @@ pub mod presets {
     const EN_SHIFT: &str = "QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>?~!@#$%^&*()_+ ";
     const RU: &str = "йцукенгшщзхъфывапролджэячсмитьбю.ё1234567890-= ";
     const RU_SHIFT: &str = "ЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮ,Ё!\"№;%:?*()_+ ";
-    const UK: &str = "йцукенгшщзхїфівапролджєячсмитьбю.ґ1234567890-= ";
-    const UK_SHIFT: &str = "ЙЦУКЕНГШЩЗХЇФІВАПРОЛДЖЄЯЧСМИТЬБЮ,Ґ!\"№;%:?*()_+ ";
+    const UK: &str = "йцукенгшщзхїфівапролджєячсмитьбю.'1234567890-= ";
+    const UK_SHIFT: &str = "ЙЦУКЕНГШЩЗХЇФІВАПРОЛДЖЄЯЧСМИТЬБЮ,₴!\"№;%:?*()_+ ";
 
     fn row(layout: &str, shift: bool) -> &'static str {
         match (layout, shift) {

@@ -6,6 +6,7 @@ pub mod hotkey;
 pub mod icon;
 pub mod i18n;
 pub mod layout;
+pub mod log;
 pub mod paths;
 pub mod sound;
 pub mod text;

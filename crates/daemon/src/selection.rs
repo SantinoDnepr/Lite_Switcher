@@ -25,6 +25,8 @@ const VK_V: VIRTUAL_KEY = VIRTUAL_KEY(0x56);
 const COPY_WAIT_MS: u32 = 600;
 /// How long the application gets to read the clipboard after Ctrl+V, before the clipboard is restored.
 const PASTE_WAIT_MS: u64 = 250;
+/// How long the person gets to let go of the modifiers of the hotkey before they are released for them.
+const RELEASE_WAIT_MS: u32 = 1000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -65,6 +67,19 @@ pub fn start(request: Request) {
 }
 
 fn run(req: &Request) -> Result<&'static str, String> {
+    // A held Shift or Alt repeats like any key: released for the person while still held, it comes back
+    // down by the next repeat, and Ctrl+C / Ctrl+V become Ctrl+Shift+C / Ctrl+Alt+V, which most programs
+    // do not take as copy and paste. So the person lets go first; only a hotkey held longer is released.
+    let released = (0..RELEASE_WAIT_MS / 10).any(|_| {
+        if !inject::hotkey_modifiers_down(&req.hotkey) {
+            return true;
+        }
+        sleep(Duration::from_millis(10));
+        false
+    });
+    if !released {
+        tracing::debug!("the modifiers of {} are still held: released for the person", req.hotkey);
+    }
     inject::release_hotkey_modifiers(&req.hotkey);
     sleep(Duration::from_millis(30));
 

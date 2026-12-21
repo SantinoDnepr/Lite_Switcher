@@ -2,6 +2,56 @@
 
 Versions and changes, newest first. Every change to the project is recorded here.
 
+## 0.16.1 - 2026-12-21
+
+### Fixed
+- Pause (and Shift+Pause, Alt+Pause, Ctrl+Pause) could not be set as a hotkey in the settings while Lite Switcher
+  or Punto Switcher was running: the running program took the key as its own hotkey before the settings saw it.
+  While a hotkey is typed the settings window now has a keyboard hook of its own, which comes first, and the key
+  goes to the settings only.
+- Ctrl+Pause is taken as Pause with Ctrl: Windows reports it as the Break key, so the daemon did not recognize
+  it as a hotkey and the settings could not record it.
+- Shift+Pause (convert the selection) and Alt+Pause (invert the case) did nothing when the modifier was held a
+  little longer: the held key repeats, came back down after the daemon released it, and Ctrl+C / Ctrl+V turned
+  into Ctrl+Shift+C / Ctrl+Alt+V. The daemon now waits (up to a second) until the modifiers are let go.
+
+## 0.16.0 - 2026-12-21
+
+### Changed
+- The settings and About windows are made of the standard Windows controls (user32, comctl32, comdlg32 through the
+  `windows` crate) instead of egui/eframe: they need no graphics driver, OpenGL or DirectX. On a fresh Windows
+  without a video driver (OpenGL 1.1 "GDI Generic"), in a virtual machine and over Remote Desktop the window opened
+  only to exit with "egui_glow requires opengl 2.0+". The look is that of the system (Windows 10/11 controls, the
+  font of the system, DPI aware); the tabs, the fields and what they save are the same. Ctrl+Tab switches the tabs.
+- `lite-switcher-settings.exe` is 0.7 MB instead of 5.8 MB; the dependencies `eframe` and `rfd` are gone (the sound
+  is chosen with the standard Open dialog of Windows).
+- A second start of the settings or About brings the open window to the front.
+- The form logic of the settings is apart from the window code (`crates/settings/src/model.rs`) and has tests.
+
+## 0.15.0 - 2026-12-21
+
+### Added
+- The settings program writes its own log, `lite-switcher-settings.log` next to `lite-switcher.log`, with the same
+  `log_enabled` and `log_level`: the start, the found data folders and packs, the statuses of the window, the
+  messages of eframe (with `debug`: the OpenGL version and the errors of the window) and panics. The logging code
+  is shared (`crates/core/src/log.rs`); the daemon logs panics too.
+- When the settings or About window cannot be opened (for example, no OpenGL 2+ driver on a fresh Windows), a
+  message tells the reason and where the log is (`app.start_error*` in the language files).
+- Literary packs may allow an apostrophe between letters (`apostrophe = true` in `pack.ini`,
+  `dictgen literary --apostrophe`); `’` and `ʼ` are read as `'`. Such a word is looked up in the dictionary as it
+  is and scored by the trigrams without the apostrophe.
+
+### Changed
+- The Ukrainian pack is built from six open sources (FrequencyWords, wordfreq, Ukrainian Wikipedia, Wiktionary
+  forms, Common Voice, Tatoeba) by `tools/dict/uk_merge.py`: 214 thousand words instead of 38 thousand, with words
+  that have an apostrophe. Measured with `dictgen eval` on the words of the Ukrainian Wikipedia: correctly typed
+  words with an apostrophe switched wrongly 42.3% -> 0.05%, false switches of frequent words 0.060% -> 0.027%,
+  Ukrainian words restored from the Russian layout 47% -> 77% (`docs/data-sources.md`). Sources in `NOTICE`.
+
+### Fixed
+- `зв'язати` and other Ukrainian words with an apostrophe were changed into Russian text (`звёязати`) in the
+  `Auto literary` mode: the Ukrainian list cut the words at the apostrophe, and a word with it was not a word.
+
 ## 0.14.2 - 2026-11-23
 
 ### Changed

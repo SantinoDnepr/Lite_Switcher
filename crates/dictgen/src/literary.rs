@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use lite_switcher_lang::build::{frequency_class, train_ngram, training_weight};
 use lite_switcher_lang::format::{parse_exceptions, sha256_hex, Words};
+use lite_switcher_lang::literary::normalize_apostrophes;
 
 use crate::Args;
 
@@ -21,6 +22,7 @@ fn preset_alphabet(code: &str) -> Option<&'static str> {
 
 /// Reads `word count` lines; the words are lower-cased, the counts of equal words are added up.
 /// Only words made of `alphabet` letters (and `extra` characters such as an apostrophe) are kept.
+/// The typographic apostrophes `’` and `ʼ` are read as `'`.
 pub fn read_counts(path: &Path, alphabet: &[char], extra: &[char]) -> Result<Vec<(String, u64)>, String> {
     let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut counts: HashMap<String, u64> = HashMap::new();
@@ -28,7 +30,7 @@ pub fn read_counts(path: &Path, alphabet: &[char], extra: &[char]) -> Result<Vec
         let mut parts = line.split_whitespace();
         let (Some(word), Some(count)) = (parts.next(), parts.next()) else { continue };
         let Ok(count) = count.parse::<u64>() else { continue };
-        let word = word.to_lowercase();
+        let word = normalize_apostrophes(&word.to_lowercase());
         if word.chars().all(|c| alphabet.contains(&c) || extra.contains(&c)) && word.chars().any(|c| alphabet.contains(&c)) {
             *counts.entry(word).or_default() += count;
         }
@@ -58,12 +60,14 @@ pub fn run(args: &Args) -> Result<(), String> {
     let dict_margin: u32 = args.number("dict-margin", 23)?;
     let max_cost: u32 = args.number("max-cost", 48)?;
     let fold_yo = args.flag("fold-yo");
+    // words with an apostrophe between letters (Ukrainian зв'язати) are words of the language
+    let apostrophe = args.flag("apostrophe");
     let forbidden = args.get("forbidden").unwrap_or_default();
     let unique = args.get("unique").unwrap_or_default();
 
     // the apostrophe is not a letter but English words contain it ("don't"): such words are only
     // looked up in the dictionary, they do not train the trigrams
-    let extra: Vec<char> = if code == "en" { vec!['\''] } else { Vec::new() };
+    let extra: Vec<char> = if code == "en" || apostrophe { vec!['\''] } else { Vec::new() };
     let all = read_counts(&freq, &alphabet, &extra)?;
     let fold = |w: &str| if fold_yo { w.replace('ё', "е") } else { w.to_string() };
     let dictionary: Vec<&(String, u64)> = all.iter().filter(|(_, c)| *c >= min_count).take(max_words).collect();
@@ -104,7 +108,7 @@ pub fn run(args: &Args) -> Result<(), String> {
         "[pack]\nkind = literary\ncode = {code}\nname = {name}\nformat = 1\nversion = 1\nlicense = {license}\nsources = {sources}\n\n\
          [layouts]\nmatch = {layout_match}\n\n[files]\n{files}{checks}\n\
          [literary]\nalphabet = {alphabet_text}\nunique_letters = {unique}\nforbidden_bigrams = {forbidden}\nmin_word_len = {min_len}\n\
-         switch_margin = {switch_margin}\ndict_margin = {dict_margin}\nmax_average_cost = {max_cost}\nfold_yo = {fold_yo}\n"
+         switch_margin = {switch_margin}\ndict_margin = {dict_margin}\nmax_average_cost = {max_cost}\nfold_yo = {fold_yo}\napostrophe = {apostrophe}\n"
     );
     fs::write(out.join("pack.ini"), manifest).map_err(|e| e.to_string())?;
 

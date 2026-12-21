@@ -150,6 +150,14 @@ fn send_groups(groups: Vec<Vec<INPUT>>, delay_ms: u32) {
 }
 
 /// Releases the modifiers of the hotkey that are still held, so that e.g. Ctrl+Backspace is not sent.
+/// Is any modifier of the hotkey still down?
+pub fn hotkey_modifiers_down(hk: &Hotkey) -> bool {
+    (hk.ctrl && is_down(VK_CONTROL))
+        || (hk.alt && is_down(VK_MENU))
+        || (hk.shift && is_down(VK_SHIFT))
+        || (hk.win && (is_down(VK_LWIN) || is_down(VK_RWIN)))
+}
+
 pub fn release_hotkey_modifiers(hk: &Hotkey) {
     let mut ups = Vec::new();
     for (wanted, vk) in [(hk.ctrl, VK_CONTROL), (hk.alt, VK_MENU), (hk.shift, VK_SHIFT), (hk.win, VK_LWIN)] {

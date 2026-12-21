@@ -281,7 +281,8 @@ fn on_key(msg: u32, kb: &KBDLLHOOKSTRUCT) -> bool {
     let vk = VIRTUAL_KEY(kb.vkCode as u16);
 
     with_state(|s| {
-        let key = vk.0 as u32;
+        // Ctrl+Pause comes as Break (VK_CANCEL): for the hotkeys it is Pause
+        let key = lite_switcher_core::hotkey::hotkey_vk(vk.0 as u32);
 
         if up && s.swallowed_vk == Some(key) {
             s.swallowed_vk = None;

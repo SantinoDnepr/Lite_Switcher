@@ -78,7 +78,7 @@ usage:
   dictgen literary --code <code> --name <name> --freq <word-count list> --out <folder>
                    --license <license> --sources <sources> [--alphabet <letters>] [--match <prefix>]
                    [--min-count N] [--max-words N] [--min-len N] [--switch-margin N] [--dict-margin N] [--max-cost N]
-                   [--forbidden <bigrams,...>] [--unique <letters>] [--exceptions <file>] [--fold-yo]
+                   [--forbidden <bigrams,...>] [--unique <letters>] [--exceptions <file>] [--fold-yo] [--apostrophe]
   dictgen programming --code <id> --name <name> --seed <seed.txt> --out <folder> --license <license>
                       --sources <sources> [--bsl <folder with .bsl>] [--min-groups N] [--min-count N]
                       [--project-depth N] [--cluster-overlap F] [--latin-segments <list>] [--platform <dump.json>]

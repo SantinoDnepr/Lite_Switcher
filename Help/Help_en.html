@@ -1013,7 +1013,7 @@ html[data-theme="paper"] .am-md table { font-family: var(--font-sans); }
 <div class="am-panel-body"><div class="am-md"><p>The settings are in <code>%APPDATA%\LiteSwitcher\config.ini</code>. The program creates the file at the first start, with a comment for every key. The program reads the file again about once a second after a change. Only the log setting needs a restart.</p>
 </div>
 <dl class="am-kv" style="--kv-cols: 2"><div class="am-kv-cell"><dt>Common</dt><dd>layouts, mode, autostart, tray icon, language</dd></div><div class="am-kv-cell"><dt>Hotkeys</dt><dd>the four hotkeys</dd></div><div class="am-kv-cell"><dt>Troubleshooting</dt><dd>log, delay, ignored applications, seven keys</dd></div><div class="am-kv-cell"><dt>Sounds</dt><dd>sound and its file</dd></div></dl>
-<div class="am-md"><p>The program never writes the text you type into the log. With the <strong>debug</strong> level the log has the mode, the decision, the reason and the time, but no words.</p>
+<div class="am-md"><p>The program never writes the text you type into the log. With the <strong>debug</strong> level the log has the mode, the decision, the reason and the time, but no words. The daemon writes <code>lite-switcher.log</code>, the settings window <code>lite-switcher-settings.log</code>, both in the same folder and with the same level. If the settings window cannot open, the program shows the reason in a message.</p>
 </div></div>
 </section>
 <section class="am-panel" id="panel-I">
@@ -1233,7 +1233,7 @@ Troubleshooting: log, delay, ignored applications, seven keys
 Sounds: sound and its file
 ```
 
-The program never writes the text you type into the log. With the **debug** level the log has the mode, the decision, the reason and the time, but no words.
+The program never writes the text you type into the log. With the **debug** level the log has the mode, the decision, the reason and the time, but no words. The daemon writes `lite-switcher.log`, the settings window `lite-switcher-settings.log`, both in the same folder and with the same level. If the settings window cannot open, the program shows the reason in a message.
 
 ## Limits and tips
 

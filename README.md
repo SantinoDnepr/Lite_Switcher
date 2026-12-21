@@ -122,6 +122,13 @@ the same keys rendered in the target layout as Unicode (the word conversion does
 never logged. In the automatic modes the log (`log_level = debug`) has the decision, the reason and the
 time of it, never the words.
 
+The log files are in `%APPDATA%\LiteSwitcher`: the daemon writes `lite-switcher.log`, the settings window
+`lite-switcher-settings.log` (the same `log_enabled` and `log_level`). If the settings window cannot be opened,
+the program shows the reason in a message.
+
+The settings and About windows are made of the standard Windows controls (user32, comctl32): they need no
+graphics driver, OpenGL or DirectX, and work on a fresh Windows, in a virtual machine and over Remote Desktop.
+
 ## Limitations
 
 - Windows does not let a normal process see keys typed in windows running as administrator
